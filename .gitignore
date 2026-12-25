@@ -1,0 +1,28 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Sensitive information
+.env
+.streamlit/secrets.toml
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE settings
+.vscode/
+.idea/
+# Competition dataset - keep local until sharing is permitted
+data/raw/
+data/cleaned/
+
+# Raw transaction samples
+outputs/data_inspection.txt

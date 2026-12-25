@@ -1,0 +1,125 @@
+question,query,answer
+Q1,"-- Q1: Total cleaned delivered orders
+SELECT COUNT(*) AS delivered_orders
+FROM orders"," delivered_orders
+           316981"
+Q2,"-- Q2: Net GMV by city, ranked
+SELECT city,
+       ROUND(SUM(net_gmv), 2) AS net_gmv,
+       RANK() OVER (ORDER BY SUM(net_gmv) DESC) AS city_rank
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY city
+ORDER BY city_rank","     city     net_gmv  city_rank
+Bengaluru 32123771.74          1
+   Mumbai 29164027.49          2
+ Gurugram 17017372.66          3
+Hyderabad 16815852.52          4"
+Q3,"-- Q3: Percentage of night orders
+SELECT ROUND(
+    100.0 * COUNT(CASE WHEN hour_band = 'Night' THEN 1 END)
+    / COUNT(*), 2
+) AS night_order_percentage
+FROM orders
+WHERE since_launch = TRUE"," night_order_percentage
+                  16.89"
+Q4,"-- Q4: Average order value
+SELECT hour_band,
+       ROUND(AVG(gmv), 2) AS average_order_value
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY hour_band","hour_band  average_order_value
+      Day               575.30
+    Night               475.08"
+Q5,"-- Q5: On-time delivery percentage
+SELECT hour_band,
+       ROUND(
+           100.0 * COUNT(CASE WHEN on_time = TRUE THEN 1 END)
+           / COUNT(*), 2
+       ) AS on_time_percentage
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY hour_band","hour_band  on_time_percentage
+    Night               80.31
+      Day               66.58"
+Q6,"-- Q6: Contribution margin per order
+SELECT hour_band,
+       ROUND(SUM(total_margin) / SUM(total_orders), 2)
+       AS margin_per_order
+FROM economics
+GROUP BY hour_band","hour_band  margin_per_order
+    Night            -21.52
+      Day             97.17"
+Q7,"-- Q7: Worst performing night city
+SELECT city,
+       ROUND(margin_per_order, 2) AS margin_per_order
+FROM economics
+WHERE hour_band = 'Night'
+ORDER BY margin_per_order
+LIMIT 1","     city  margin_per_order
+Hyderabad            -52.14"
+Q8,"-- Q8: Night repeat rate
+WITH customer_orders AS (
+    SELECT customer_id, COUNT(*) AS night_orders
+    FROM orders
+    WHERE since_launch = TRUE
+      AND hour_band = 'Night'
+    GROUP BY customer_id
+)
+SELECT ROUND(
+    100.0 * COUNT(CASE WHEN night_orders >= 2 THEN 1 END)
+    / COUNT(*), 2
+) AS night_repeat_rate
+FROM customer_orders"," night_repeat_rate
+             85.72"
+Q9,"-- Q9: Refund rate
+SELECT hour_band,
+       ROUND(
+           100.0 * SUM(refund_amount) / SUM(gmv), 2
+       ) AS refund_rate
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY hour_band","hour_band  refund_rate
+    Night         2.72
+      Day         1.81"
+Q10,"-- Q10: Total duplicate rows removed
+SELECT COUNT(*) - COUNT(DISTINCT order_id)
+       AS duplicate_rows
+FROM raw_orders"," duplicate_rows
+           3702"
+Q11,"-- Q11: Raw UTC timestamp rows
+SELECT COUNT(*) AS utc_rows
+FROM raw_orders
+WHERE created_at LIKE '%Z'"," utc_rows
+   102224"
+Q12,"-- Q12: Night orders per assigned user and lift
+WITH group_metrics AS (
+    SELECT a.experiment_group,
+           COUNT(DISTINCT a.customer_id) AS assigned_users,
+           COUNT(o.order_id) AS night_orders,
+           1.0 * COUNT(o.order_id)
+           / COUNT(DISTINCT a.customer_id) AS orders_per_user
+    FROM assignments a
+    LEFT JOIN orders o
+        ON a.customer_id = o.customer_id
+        AND o.since_launch = TRUE
+        AND o.hour_band = 'Night'
+    GROUP BY a.experiment_group
+)
+SELECT experiment_group,
+       assigned_users,
+       night_orders,
+       ROUND(orders_per_user, 4) AS orders_per_user,
+       CASE WHEN experiment_group = 'free_delivery'
+       THEN ROUND(
+           100.0 * (
+               orders_per_user /
+               (SELECT orders_per_user
+                FROM group_metrics
+                WHERE experiment_group = 'control') - 1
+           ), 2
+       )
+       ELSE NULL END AS lift_percentage
+FROM group_metrics","experiment_group  assigned_users  night_orders  orders_per_user  lift_percentage
+   free_delivery           21098         15754           0.7467            14.85
+         control           20902         13589           0.6501              NaN"

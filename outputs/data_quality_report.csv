@@ -1,0 +1,16 @@
+issue,rows_affected
+Total raw rows,340249
+Raw test rows,917
+Raw UTC rows,102224
+Exact duplicates,1133
+City spelling corrections,81623
+Store city mismatches,20658
+UTC rows converted,102044
+Additional duplicate orders,2569
+Test orders removed,900
+Missing promo codes,277075
+Refund rows,10005
+Cancelled orders,8661
+Final delivered orders,316981
+Remaining duplicate orders,0
+Remaining test orders,0
